@@ -35,7 +35,7 @@ export default function Register() {
 
         <form onSubmit={handleSubmit}>
           <div className="input-group">
-            <label htmlFor="email">Username</label>
+            <label htmlFor="username">Username</label>
             <input
               type="text"
               name="username"
