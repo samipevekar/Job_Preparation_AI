@@ -1,5 +1,9 @@
 import mongoose from "mongoose";
 
+/**
+ * Blacklist Token Schema
+ */
+
 const blacklistTokenSchema = new mongoose.Schema(
   {
     token: {
