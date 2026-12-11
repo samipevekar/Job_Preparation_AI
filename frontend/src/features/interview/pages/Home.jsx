@@ -1,6 +1,41 @@
 import "../style/home.scss";
+import { useInterview } from "../hooks/useInterview";
+import {  useRef, useState } from "react";
+import { useNavigate } from "react-router";
 
 export default function Home() {
+  const { loading, generateReport, reports } = useInterview();
+
+  const [jobDescription, setJobDescription] = useState("");
+  const [selfDescription, setSelfDescription] = useState("");
+  const resumeInputRef = useRef();
+
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  const navigate = useNavigate();
+
+  
+
+  const handleGenerateReport = async () => {
+    const resumeFile = resumeInputRef.current.files[0];
+
+    const data = await generateReport({
+      jobDescription,
+      selfDescription,
+      resumeFile,
+    });
+
+    navigate(`/interview/${data._id}`);
+  };
+
+  if (loading) {
+    return (
+      <main className="loading-screen">
+        <h1>Loading your interview plan...</h1>
+      </main>
+    );
+  }
+
   return (
     <div className="home-page">
       {/* Page Header */}
@@ -43,6 +78,7 @@ export default function Home() {
               className="panel__textarea"
               placeholder={`Paste the full job description here...\ne.g. 'Senior Frontend Engineer at Google requires proficiency in React, TypeScript, and large-scale system design...'`}
               maxLength={5000}
+              onChange={(e) => setJobDescription(e.target.value)}
             />
             <div className="char-counter">0 / 5000 chars</div>
           </div>
@@ -74,10 +110,7 @@ export default function Home() {
 
             {/* Upload Resume */}
             <div className="upload-section">
-              <label className="section-label">
-                Upload Resume
-                <span className="badge badge--best">Best Results</span>
-              </label>
+              <label className="section-label">Upload Resume</label>
               <label className="dropzone" htmlFor="resume">
                 <span className="dropzone__icon">
                   <svg
@@ -96,16 +129,29 @@ export default function Home() {
                     <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
                   </svg>
                 </span>
-                <p className="dropzone__title">
-                  Click to upload or drag &amp; drop
-                </p>
-                <p className="dropzone__subtitle">PDF (Max 5MB)</p>
+
+                {selectedFile ? (
+                  <div>
+                    <p className="dropzone__title">{selectedFile.name}</p>
+                    <p className="dropzone__subtitle">
+                      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="dropzone__title">Click to upload</p>
+                    <p className="dropzone__subtitle">PDF (Max 5MB)</p>
+                  </div>
+                )}
+
                 <input
                   hidden
                   type="file"
                   id="resume"
                   name="resume"
                   accept=".pdf"
+                  ref={resumeInputRef}
+                  onChange={(e) => setSelectedFile(e.target.files[0])}
                 />
               </label>
             </div>
@@ -125,6 +171,7 @@ export default function Home() {
                 name="selfDescription"
                 className="panel__textarea panel__textarea--short"
                 placeholder="Briefly describe your experience, key skills, and years of experience if you don't have a resume handy..."
+                onChange={(e) => setSelfDescription(e.target.value)}
               />
             </div>
 
@@ -162,6 +209,10 @@ export default function Home() {
                 <strong>Self Description</strong> is required to generate a
                 personalized plan.
               </p>
+
+              <span className="badge badge--best">
+                Use Both For Best Results
+              </span>
             </div>
           </div>
         </div>
@@ -171,7 +222,7 @@ export default function Home() {
           <span className="footer-info">
             AI-Powered Strategy Generation &bull; Approx 30s
           </span>
-          <button className="generate-btn">
+          <button onClick={handleGenerateReport} className="generate-btn">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="16"
@@ -185,6 +236,32 @@ export default function Home() {
           </button>
         </div>
       </div>
+
+      {/* Recent Reports List */}
+      {reports.length > 0 && (
+        <section className="recent-reports">
+          <h2>My Recent Interview Plans</h2>
+          <ul className="reports-list">
+            {reports.map((report) => (
+              <li
+                key={report._id}
+                className="report-item"
+                onClick={() => navigate(`/interview/${report._id}`)}
+              >
+                <h3>{report.title || "Untitled Position"}</h3>
+                <p className="report-meta">
+                  Generated on {new Date(report.createdAt).toLocaleDateString()}
+                </p>
+                <p
+                  className={`match-score ${report.matchScore >= 80 ? "score--high" : report.matchScore >= 60 ? "score--mid" : "score--low"}`}
+                >
+                  Match Score: {report.matchScore}%
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Page Footer */}
       <footer className="page-footer">
